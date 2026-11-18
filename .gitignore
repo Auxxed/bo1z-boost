@@ -1,0 +1,40 @@
+# Stock BO1 scripts extracted from the game's fastfiles with tools/ff-scripts.py
+# (reading reference only, not our work and not shipped)
+ref/
+
+# Generated from remix/ by tools/build-remix.py on every bo1z launch
+extension/remix-files.js
+
+# Browser profiles and caches (bo1z keeps its own in ~/.local/share/bo1z-brave)
+*-brave/
+profile/
+Cache/
+GPUCache/
+Code Cache/
+
+# Python / Node
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+node_modules/
+
+# Tooling
+.claude/
+logs/
+*.log
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor backups
+*~
+*.swp
+*.swo
+.*.swp
+*.bak
+*.orig
+.idea/
+.vscode/

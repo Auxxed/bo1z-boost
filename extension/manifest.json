@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "BO1Z Boost",
+  "version": "1.2",
+  "description": "Renders vel.gg BO1 Zombies at the window's native resolution, seeds your default keybinds and loads remix mods.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://vel.gg/bo1z/*"
+      ],
+      "js": [
+        "native-res.js",
+        "default-binds.js",
+        "seed-binds.js",
+        "remix-files.js",
+        "remix.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false
+    }
+  ]
+}

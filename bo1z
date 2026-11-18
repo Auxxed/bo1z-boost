@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# BO1 Zombies (vel.gg) in Brave, tuned for this machine: WebGPU on the RTX 3080, native 2560x1440, uncapped frame rate.
+#
+# - Firefox gets the site's slow path (WebGL2 rendered on the main thread); Brave (Chromium-based) with WebGPU gets the
+#   pipelined WebGPU renderer on its own thread.
+# - Chromium-based browsers only allow Vulkan (needed for WebGPU on Linux) under X11, so this runs through XWayland
+#   (crisp: Hyprland has xwayland:force_zero_scaling on).
+# - The site sizes its render target once at page load and caps it at 1920 wide; extension/native-res.js
+#   lifts the cap, and the window opens fullscreen (kiosk: no title bar) on the 1440p monitor so that size is 2560x1440.
+# - Own profile so the flags always apply even with your normal Brave open. The game pack is stored
+#   per profile, so the first launch downloads it once.
+#
+# Usage: bo1z [map] [--horde]   no map = the map select screen (every map works from there).
+#   maps: five kino riese nacht verruckt shinonuma ascension cotd shangrila moon   (or a full vel.gg URL)
+#   bo1z save-binds: make your current in-game keybinds the defaults for a fresh profile.
+#   --horde: Hell mode (five kino riese nacht verruckt shinonuma).  BO1Z_MONITOR=DP-2 bo1z for another screen.
+#   --remix <name>: load our own mod from remix/<name>/ (extension/remix.js); bo1z remixes lists them.
+dir="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+maps="five kino riese nacht verruckt shinonuma ascension cotd shangrila moon"
+site=https://vel.gg/bo1z
+map=""; horde=""; remix=""; extra=(); want_remix=""
+for a in "$@"; do
+  if [ -n "$want_remix" ]; then remix="$a"; want_remix=""; continue; fi
+  case "$a" in --horde) horde=1 ;; --remix) want_remix=1 ;; --remix=*) remix="${a#--remix=}" ;; -*) extra+=("$a") ;; *) [ -z "$map" ] && map="$a" || extra+=("$a") ;; esac
+done
+case "$map" in
+  "") url="$site/" ;;
+  save-binds) exec "$dir/save-binds.py" ;;
+  list|-l|--list) printf '%s\n' $maps; exit 0 ;;
+  remixes) ls "$dir/remix"; exit 0 ;;
+  http*) url="$map" ;;
+  *) [[ " $maps " == *" ${map,,} "* ]] || { echo "unknown map '$map'. maps: $maps" >&2; exit 1; }
+     url="$site/${map,,}" ;;
+esac
+[ -n "$horde" ] && url="$url?horde=1"
+if [ -n "$remix" ]; then
+  [ -d "$dir/remix/$remix" ] || { echo "unknown remix '$remix'. remixes: $(ls "$dir/remix" | tr '\n' ' ')" >&2; exit 1; }
+  [[ "$url" == *\?* ]] && url="$url&remix=$remix" || url="$url?remix=$remix"
+fi
+"$dir/tools/build-remix.py" || exit 1
+monitor="${BO1Z_MONITOR:-DP-3}"
+
+# Brave's real binary, not the /usr/bin wrapper: the wrapper prepends brave-origin-flags.conf (Wayland ozone).
+browser="${BO1Z_BROWSER:-/opt/brave-origin-bin/brave-origin}"
+
+cmd=("$browser"
+  --user-data-dir="$HOME/.local/share/bo1z-brave"
+  --ozone-platform=x11
+  --enable-unsafe-webgpu
+  --enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan
+  --use-angle=vulkan
+  --ignore-gpu-blocklist
+  --enable-gpu-rasterization
+  --enable-zero-copy
+  --disable-gpu-video-decode
+  --disable-background-timer-throttling
+  --disable-renderer-backgrounding
+  --load-extension="$dir/extension"
+  --no-first-run --no-default-browser-check
+  --kiosk
+  "${extra[@]}"
+  --app="$url")
+
+# New windows open on the focused monitor, so focus the 1440p one first (Hyprland 0.56+ Lua dispatch).
+if command -v hyprctl >/dev/null && [ -n "$HYPRLAND_INSTANCE_SIGNATURE" ]; then
+  hyprctl dispatch "hl.dsp.focus({ monitor = \"$monitor\" })" >/dev/null 2>&1
+fi
+exec "${cmd[@]}"
