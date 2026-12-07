@@ -30,7 +30,8 @@
   const stackUrl = file => new URL(`/bo1z/pack/mods/_stack/maps/${file}`, location.origin).href;
 
   async function write(base, path, text) {
-    const parts = path.toLowerCase().split('/');
+    const parts = path.toLowerCase().split('/').filter(p => p && p !== '.' && p !== '..');
+    if (!parts.length) return;
     let dir = base;
     for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part, { create: true });
     const out = await (await dir.getFileHandle(parts.at(-1), { create: true })).createWritable();
@@ -60,8 +61,12 @@
   const commands = ['+set', 'fs_mods', name, '+set', 'g_logSync', '1'];
   let arrival = null;
   try { arrival = JSON.parse(sessionStorage.getItem('bo1z-hub-arrival')); sessionStorage.removeItem('bo1z-hub-arrival'); } catch {}
-  if (arrival) {
-    for (const key of ['round', 'points', 'weapons', 'perks']) commands.push('+set', 'hub_' + key, String(arrival[key]));
+  if (arrival && typeof arrival === 'object') {
+    for (const key of ['round', 'points', 'weapons', 'perks']) {
+      if (arrival[key] !== undefined && arrival[key] !== null) {
+        commands.push('+set', 'hub_' + key, String(arrival[key]));
+      }
+    }
     globalThis.__kisakLandingPick = true; // play.js: start as soon as the pack is ready, like a pick on the map select page
     console.info('[bo1z-boost] arrived by elevator', arrival);
   }
@@ -83,7 +88,7 @@
       const text = await file.slice(seen).text();
       seen = file.size;
       const m = /bo1zhub travel (\S+) round (\d+) points (-?\d+) weapons (\S+) perks (\S+)/.exec(text);
-      if (!m || !SLUGS[m[1]]) continue;
+      if (!m || !Object.hasOwn(SLUGS, m[1])) continue;
       const next = { round: m[2], points: m[3], weapons: m[4], perks: m[5] };
       try { sessionStorage.setItem('bo1z-hub-arrival', JSON.stringify(next)); } catch {}
       console.info(`[bo1z-boost] elevator to ${m[1]}`, next);
