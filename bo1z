@@ -40,8 +40,22 @@ fi
 "$dir/tools/build-remix.py" || exit 1
 monitor="${BO1Z_MONITOR:-DP-3}"
 
-# Brave's real binary, not the /usr/bin wrapper: the wrapper prepends brave-origin-flags.conf (Wayland ozone).
-browser="${BO1Z_BROWSER:-/opt/brave-origin-bin/brave-origin}"
+# Brave's real binary, not the /usr/bin wrapper (which may force Wayland ozone).
+# Falls back to standard Brave / Chromium binaries on other Linux setups if BO1Z_BROWSER isn't set.
+if [ -n "${BO1Z_BROWSER:-}" ]; then
+  browser="$BO1Z_BROWSER"
+elif [ -x /opt/brave-origin-bin/brave-origin ]; then
+  browser=/opt/brave-origin-bin/brave-origin
+elif command -v brave >/dev/null 2>&1; then
+  browser="$(command -v brave)"
+elif command -v brave-browser >/dev/null 2>&1; then
+  browser="$(command -v brave-browser)"
+elif command -v chromium >/dev/null 2>&1; then
+  browser="$(command -v chromium)"
+else
+  echo "No Brave/Chromium binary found. Set BO1Z_BROWSER=/path/to/browser." >&2
+  exit 1
+fi
 
 cmd=("$browser"
   --user-data-dir="$HOME/.local/share/bo1z-brave"
