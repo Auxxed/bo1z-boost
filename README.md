@@ -1,42 +1,70 @@
 # bo1z-boost
 
-**Linux WebGPU performance launcher, native-resolution unlocker, persistent keybind seeder, and local remix mod loader for Black Ops 1 Zombies on [vel.gg/bo1z](https://vel.gg/bo1z).**
+A Linux launcher for Black Ops 1 Zombies on [vel.gg/bo1z](https://vel.gg/bo1z).
 
-## Why Use It (Use Cases)
+This is an unofficial tool. The game stays on vel.gg. bo1z-boost only opens that site in its own Brave or Chromium window, with WebGPU on, and a small extension for native resolution, saved keybinds, and local remix mods. If vel.gg changes or goes down, this has nothing to launch.
 
-- **Unlock True WebGPU Performance on Linux** — Launches an isolated Brave/Chromium profile under XWayland (`--ozone-platform=x11`) with Vulkan + WebGPU enabled so rendering runs on Chromium's pipelined WebGPU path instead of falling back to slow main-thread WebGL2.
-- **Native 1440p / 4K Rendering** — The bundled `extension/native-res.js` lifts the browser render-target width cap (normally clamped to 1920px) and launches fullscreen kiosk mode so high-DPI monitors render at crisp native resolution.
-- **Persistent Keybinds Across Fresh Profiles** — Export your in-game keybinds once (`./bo1z save-binds`) so fresh browser profiles automatically seed your preferred controls via `extension/seed-binds.js`.
-- **Local Mod & Shader Remixes** — Drop custom map/script/shader remixes under `remix/<name>/`, compile the bundle automatically via `tools/build-remix.py`, and launch with `--remix <name>`.
+## Try it
 
-## Quick Start (Any Linux Machine)
-
-Requires a Chromium-based browser with Vulkan/WebGPU support (`brave-origin`, `brave`, `brave-browser`, or `chromium`) and Python 3.
+You need Linux, Python 3, and a Chromium browser that can do Vulkan and WebGPU. The script looks for `brave-origin`, `brave`, `brave-browser`, then `chromium`.
 
 ```bash
 git clone https://github.com/Auxxed/bo1z-boost.git
 cd bo1z-boost
-
-./bo1z                        # open map select screen
-./bo1z kino                   # launch Kino der Toten directly
-./bo1z riese --horde          # launch Der Riese in Hell/Horde mode
-./bo1z list                   # list supported maps
-./bo1z remixes                # list local remixes
-./bo1z kino --remix mymod     # launch with a local remix mod
-./bo1z save-binds             # snapshot your current keybinds as defaults
+./bo1z
 ```
 
-### Configuration (Environment Variables)
+That opens the map select. The first run downloads the game pack into `~/.local/share/bo1z-brave`. That profile is separate from your normal browser, so the flags stick even when Brave is already open.
 
-- `BO1Z_BROWSER` — Path to your Brave/Chromium binary (auto-detects `brave-origin`, `brave`, `brave-browser`, or `chromium` if unset).
-- `BO1Z_MONITOR` — Optional Hyprland monitor name to focus before launch (e.g., `BO1Z_MONITOR=DP-2 ./bo1z`).
+```bash
+./bo1z kino                   # Kino der Toten
+./bo1z riese --horde          # Der Riese, Hell mode
+./bo1z list                   # map names
+./bo1z remixes                # folders under remix/
+./bo1z kino --remix hello     # Kino with the bundled hello remix
+./bo1z save-binds             # keep your current keybinds for the next fresh profile
+```
 
-## Tools & Tests
+Map names: `five`, `kino`, `riese`, `nacht`, `verruckt`, `shinonuma`, `ascension`, `cotd`, `shangrila`, `moon`. A full vel.gg URL works too.
 
-- `tools/build-remix.py` — Packs `remix/<name>/` assets into `extension/remix-files.js`.
-- `tools/ff-scripts.py` & `tools/shaderscan.py` — FastFile script & WGSL shader inspection helpers.
+`--horde` turns on Hell mode for `five`, `kino`, `riese`, `nacht`, `verruckt`, and `shinonuma`.
+
+If the browser is somewhere unusual:
+
+```bash
+BO1Z_BROWSER=/path/to/brave ./bo1z
+```
+
+On Hyprland, new windows open on the focused monitor, so the launcher focuses one first. The default name is `DP-3`. For another screen:
+
+```bash
+BO1Z_MONITOR=DP-2 ./bo1z
+```
+
+## What it actually changes
+
+The site has a slow path (WebGL2 on the main thread) and a faster one (WebGPU on its own thread). Chromium will only bring up Vulkan, which WebGPU needs on Linux, under X11. The launcher forces that with `--ozone-platform=x11` and runs the window fullscreen, in kiosk mode, so the game sizes itself to the monitor.
+
+The extension in `extension/` loads on `https://vel.gg/bo1z/*` and does three jobs:
+
+- `native-res.js` stops the page from clamping the game canvas to 1920 pixels wide, and uses the window size instead. That is how a 1440p or 4K monitor renders at its real pixel size.
+- `seed-binds.js` writes the binds saved by `./bo1z save-binds` into a fresh profile. Change your keys in game, run `./bo1z save-binds`, and the next new profile starts with those.
+- `remix.js` loads a mod from `remix/<name>/`. Every launch runs `tools/build-remix.py`, which packs those files into `extension/remix-files.js`. Edit a script, launch again, and the mod is updated.
+
+`remix/hello`, `remix/hub`, and `remix/gungame` are small examples you can start from.
+
+## Extra tools
+
+These are for poking at the game files while writing a remix. They are not required to play.
+
+- `tools/ff-scripts.py` pulls scripts and other raw text out of a Black Ops 1 fastfile.
+- `tools/shaderscan.py` scans a fastfile for D3D9 shader bytecode.
 
 ```bash
 python3 -B tests/property_check.py
 python3 -B tests/verify_invariants.py
 ```
+
+## License
+
+[MIT](LICENSE). Copyright (c) 2026 Nicholas Cushman.
