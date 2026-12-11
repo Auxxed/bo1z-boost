@@ -1,5 +1,8 @@
 # bo1z-boost
 
+> [!WARNING]
+> **Archived — no longer works.** `vel.gg/bo1z` was taken down following an Activision DMCA notice ([Lumen #100105603](https://lumendatabase.org/notices/100105603), HTTP 451). Because bo1z-boost only launches that site, the launcher no longer works out of the box. This repository is kept archived as a read-only reference for the Linux WebGPU/Vulkan launch flags, local fastfile/D3D9 shader tools (`tools/ff-scripts.py`, `tools/shaderscan.py`), and Hypothesis/Z3 verification tests.
+
 A Linux launcher for Black Ops 1 Zombies on [vel.gg/bo1z](https://vel.gg/bo1z).
 
 This is an unofficial tool. The game stays on vel.gg. bo1z-boost only opens that site in its own Brave or Chromium window, with WebGPU on, and a small extension for native resolution, saved keybinds, and local remix mods. If vel.gg changes or goes down, this has nothing to launch.
