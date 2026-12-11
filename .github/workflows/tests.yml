@@ -1,0 +1,25 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Property checks & Z3 invariant proofs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: pip install --no-cache-dir hypothesis z3-solver
+      - name: Run property tests
+        run: python3 tests/property_check.py
+      - name: Run formal Z3 invariant proofs
+        run: python3 tests/verify_invariants.py
